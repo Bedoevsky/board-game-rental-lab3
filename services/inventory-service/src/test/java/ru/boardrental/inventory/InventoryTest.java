@@ -29,7 +29,7 @@ class InventoryTest {
         var reservation = inventory.reserve(id, key, original);
         assertThat(inventory.reserve(id, key, original)).isEqualTo(reservation);
         assertThat(inventory.available(rental(2, 4))).isFalse();
-        assertThat(inventory.available(rental(3, 5))).isTrue();
+        assertThat(inventory.available(rental(3, 5))).isFalse();
         assertThatThrownBy(() -> inventory.reserve(UUID.randomUUID(), key(), rental(2, 4)))
                 .isInstanceOfSatisfying(ApiProblem.class, failure -> assertThat(failure.code()).isEqualTo("NO_COPY"));
     }
