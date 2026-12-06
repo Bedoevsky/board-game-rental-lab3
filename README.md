@@ -1,5 +1,23 @@
 # Прокат настольных игр
 
+## Лабораторная работа № 5. CI/CD
+
+[![CI/CD на main](https://github.com/Bedoevsky/board-game-rental-lab3/actions/workflows/ci-cd.yml/badge.svg?branch=main&event=push)](https://github.com/Bedoevsky/board-game-rental-lab3/actions/workflows/ci-cd.yml)
+
+[Открыть пайплайн в GitHub Actions](https://github.com/Bedoevsky/board-game-rental-lab3/actions/workflows/ci-cd.yml). При push в `main` и при открытии или обновлении Pull Request в `main` GitHub собирает и тестирует `booking-service`, `inventory-service` и `pickup-service`, затем собирает их Docker-образы. После успешного push в `main` образ бронирования публикуется в GitHub Container Registry с тегом `sha-<коммит>`.
+
+Для локальной проверки нужны Java 17, Maven и Docker. Запустите из корня репозитория:
+
+```powershell
+mvn -pl "services/booking-service,services/inventory-service,services/pickup-service" -am verify
+foreach ($service in 'booking-service', 'inventory-service', 'pickup-service') {
+    docker build --build-arg "SERVICE=$service" --tag "lab5/${service}:local" .
+    if ($LASTEXITCODE -ne 0) { throw "Docker build failed for $service" }
+}
+```
+
+[Настройка пайплайна и сценарии проверки](docs/cicd.md).
+
 ## Лабораторная работа № 4. Реализация микросервисов
 
 Реализованы все пять сервисов из ЛР‑3. Каждый запускается отдельным процессом и хранит свои данные в отдельном JSON-файле. Изменения состояния файла фиксируются атомарно. В каталоге есть две игры, в инвентаре — по одному экземпляру каждой игры, в расписании — один пункт и интервалы на 90 дней от первого запуска.

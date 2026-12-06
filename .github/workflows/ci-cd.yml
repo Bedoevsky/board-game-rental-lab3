@@ -1,0 +1,92 @@
+name: Lab 5 CI/CD
+
+on:
+  push:
+    branches:
+      - main
+      - 'codex/lab5-demo-*'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  ci:
+    name: CI / ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [booking-service, inventory-service, pickup-service]
+    env:
+      SERVICE: ${{ matrix.service }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 17 and cache Maven dependencies
+        uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v5.0.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Build and run unit tests
+        run: mvn --batch-mode --no-transfer-progress -pl "services/$SERVICE" -am verify
+
+      - name: Build Docker image
+        run: |
+          docker build --build-arg "SERVICE=$SERVICE" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --tag "lab5/$SERVICE:$GITHUB_SHA" .
+
+      - name: Save tested booking image for CD
+        if: matrix.service == 'booking-service' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: docker image save "lab5/$SERVICE:$GITHUB_SHA" | gzip -1 > booking-image.tar.gz
+
+      - name: Upload booking image
+        if: matrix.service == 'booking-service' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: booking-image
+          path: booking-image.tar.gz
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    name: CD / publish booking-service
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      packages: write
+
+    steps:
+      - name: Download booking image
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: booking-image
+
+      - name: Publish image to GitHub Container Registry
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          docker load --input booking-image.tar.gz
+          image="ghcr.io/${GITHUB_REPOSITORY,,}-booking-service:sha-${GITHUB_SHA}"
+          docker tag "lab5/booking-service:$GITHUB_SHA" "$image"
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$image"
+          printf 'Image: `%s`\n' "$image" >> "$GITHUB_STEP_SUMMARY"
