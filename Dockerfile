@@ -9,7 +9,9 @@ RUN curl --fail --silent --show-error --location --retry 2 \
 WORKDIR /workspace
 COPY pom.xml .
 COPY services/ services/
-RUN --mount=type=cache,target=/root/.m2 /opt/maven/bin/mvn --batch-mode --no-transfer-progress verify
+ARG SERVICE
+RUN --mount=type=cache,target=/root/.m2 /opt/maven/bin/mvn --batch-mode --no-transfer-progress \
+      -pl "services/${SERVICE}" -am verify
 
 FROM eclipse-temurin:17-jre-noble
 ARG SERVICE
