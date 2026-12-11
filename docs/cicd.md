@@ -36,7 +36,7 @@ ghcr.io/bedoevsky/board-game-rental-lab3-booking-service:sha-959e50befad6b957abc
 sha256:dbab1c39a8819fbbe2794c05df57755cbb5b360865bbcd20f1ccb7f32cbd3140
 ```
 
-В [демонстрационном прогоне](https://github.com/Bedoevsky/board-game-rental-lab3/actions/runs/47656975762) тест с намеренно изменённым ожиданием остановил сборку образа инвентаря. Бронирование и выдача прошли CI, публикация была пропущена. Из [журнала инвентаря](https://github.com/Bedoevsky/board-game-rental-lab3/actions/runs/47656975762/job/146105554728):
+В [демонстрационном прогоне](https://github.com/Bedoevsky/board-game-rental-lab3/actions/runs/48799500412) тест с намеренно изменённым ожиданием остановил сборку образа инвентаря. Бронирование и выдача прошли CI, публикация была пропущена. Из [журнала инвентаря](https://github.com/Bedoevsky/board-game-rental-lab3/actions/runs/48799500412/job/150033412454):
 
 ```text
 [ERROR] Tests run: 3, Failures: 1, Errors: 0, Skipped: 0
