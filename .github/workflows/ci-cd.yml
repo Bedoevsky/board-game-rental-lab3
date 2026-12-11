@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main
-      - 'codex/lab5-demo-*'
+      - 'lab5-demo-*'
   pull_request:
     branches:
       - main
